@@ -2,7 +2,10 @@ plugins {
     id 'java'
     id 'com.azuredoom.hytale-tools' version '1.+'
     id 'com.azuredoom.hytalepublisher' version '1.+'
+    id 'com.gradleup.shadow' version '9.4.2'
 }
+
+version = (file('src/main/java/com/riprod/configly/ConfiglyEntry.java').text =~ /public static final String VERSION = "([^"]+)"/)[0][1]
 
 repositories {
     mavenCentral()
@@ -33,6 +36,22 @@ dependencies {
     compileOnly libs.jspecify
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.3'
+}
+
+configurations {
+    shadowBundle
+    implementation.extendsFrom(shadowBundle)
+}
+dependencies {
+    shadowBundle(files('lib/Embedly-1.0.0.jar'))
+    // shadowBundle('com.riprod:embedly:1.+')
+}
+shadowJar {
+    configurations = [project.configurations.shadowBundle]
+    archiveClassifier = ''
+}
+jar {
+    archiveClassifier = 'thin'
 }
 
 hytaleTools {
@@ -82,10 +101,7 @@ hytalePublisher {
     github {
         enabled = true
 
-        // Let GitHub append its auto-generated notes after the changelog body.
         generateReleaseNotes = true
-        // Attach the built jar, sources jar, and javadoc jar. Sources/javadoc are
-        // skipped automatically (with a warning) if those tasks aren't present.
         includeJar        = true
         includeSourcesJar = true
         includeJavadocJar = true    
@@ -100,6 +116,7 @@ hytalePublisher {
         groupId    = project.maven_group_id.toString()
         artifactId = project.maven_artifact_id.toString()
 
+        jarTaskName       = 'shadowJar'
         includeJar        = true
         includeSourcesJar = true
         includeJavadocJar = true
@@ -129,28 +146,6 @@ hytalePublisher {
         }
     }
 }
-
-def generateVersionSource = tasks.register('generateVersionSource') {
-    def outputDir = layout.buildDirectory.dir('generated/sources/configlyVersion')
-    def pluginVersion = project.version.toString()
-    inputs.property('pluginVersion', pluginVersion)
-    outputs.dir(outputDir)
-    doLast {
-        def pkg = outputDir.get().dir('com/riprod/configly').asFile
-        pkg.mkdirs()
-        new File(pkg, 'BuildInfo.java').text = """package com.riprod.configly;
-
-public final class BuildInfo {
-    public static final String VERSION = "${pluginVersion}";
-
-    private BuildInfo() {
-    }
-}
-"""
-    }
-}
-
-sourceSets.main.java.srcDir(generateVersionSource)
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()

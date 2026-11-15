@@ -44,14 +44,19 @@ Configly does the store once for every mod. You write the codec for your own fie
 
 ## Setting up the project
 
-Configly ships as a normal jar. Drop it in `mods/` and it works standalone, but a mod should **shade** it so users never have to install anything extra. Multiple copies coordinate at runtime: exactly one registers the store and every other copy binds to it, so it does not matter how many mods bundle their own.
+Configly ships two ways. The jar on mod sites is a normal mod: drop it in `mods/` and it works standalone. A mod should instead **shade** the library so users never have to install anything extra. Copies coordinate at runtime: however many mods bundle Configly, the newest copy registers the store, once, and every other copy uses it.
 
-Put `Configly-X.Y.Z.jar` in a `lib/` folder, then wire up the Shadow plugin:
+Shade it from Maven (`com.riprod:configly`). It is the same jar as on mod sites; your mod's own `manifest.json` takes precedence over the one inside it, so your jar does not become a second Configly plugin.
 
 ```groovy
 plugins {
     id 'java'
     id 'com.gradleup.shadow' version '9.4.2'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = uri('https://maven.hytalemodding.dev/releases') }
 }
 
 configurations {
@@ -60,14 +65,13 @@ configurations {
 }
 
 dependencies {
-    shadowBundle(files('lib/Configly-1.0.0.jar'))
+    shadowBundle('com.riprod:configly:1.3.0')
 }
 
 shadowJar {
     archiveClassifier.set('')
     mergeServiceFiles()
     configurations = [project.configurations.shadowBundle]
-    relocate('com.riprod.configly', 'com.riprod.yourmod.shaded.configly')
 }
 
 tasks.build {
@@ -75,7 +79,9 @@ tasks.build {
 }
 ```
 
-The `relocate` line is required. Without it your copy collides with every other mod's copy in the same package. The dedicated `shadowBundle` configuration keeps Shadow from folding in anything else.
+Don't relocate Configly. On Hytale each mod's classes load from its own jar first, so unrelocated copies in different mods stay separate, and the copies find each other by class name: a relocated copy can't be found, and would set up a second store. The dedicated `shadowBundle` configuration keeps Shadow from folding in anything else.
+
+Never enable `minimize()` on this Shadow jar. Configly's start-up class is loaded by name, so minimizing strips it and the copy can no longer coordinate with the others.
 
 ## Defining a config
 
@@ -187,7 +193,9 @@ A config whose `Type` no longer has a registered codec does not crash the server
 
 ## Troubleshooting
 
-**The config never loads.** `Configly.register` has to run in `setup()`. Check the log for `Configly X.Y.Z registered the config store at Server/Configs` - it should appear exactly once, from whichever copy won.
+**The config never loads.** `Configly.register` has to run in `setup()`. Check the log for `Configly X.Y.Z registered the config store at Server/Configs` - it should appear exactly once, from the newest copy on the server (or from a pre-1.3 copy, if one got there first).
+
+**Which copy is in use?** `Configly.describe()` returns a few lines naming the version that registered the store and every copy of Configly on the server. Print it from a debug command or paste it into a bug report.
 
 **`get` returns null.** The filename and the id you pass must match, and the file's `Type` must be the one you registered. Run `/log Configly FINE` to see the per-type registration lines and any type mismatch.
 

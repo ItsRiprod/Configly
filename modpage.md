@@ -37,14 +37,20 @@ Define your config. Extend `Config`, give it a `BuilderCodec`, and write it exac
 ```java
 public final class HexcodeConfig extends Config {
     public static final BuilderCodec<HexcodeConfig> CODEC = BuilderCodec.builder(HexcodeConfig.class, HexcodeConfig::new)
-        .append(new KeyedCodec<>("RespectPvp", Codec.BOOLEAN),
+        .append(new KeyedCodec<>("RespectPVP", Codec.BOOLEAN),
             (config, b) -> config.respectPvp = b,
             config -> config.respectPvp)
         .documentation("Whether Hexcode spells honour the server PVP setting")
         .add()
         .build();
 
+    private static final HexcodeConfig DEFAULTS = new HexcodeConfig();
+
     private boolean respectPvp = true;
+
+    public static HexcodeConfig get() {
+        return Configly.getOrElse("Hexcode", HexcodeConfig.class, DEFAULTS);
+    }
 
     public boolean respectsPvp() {
         return respectPvp;
@@ -103,11 +109,15 @@ Everything the patch does not name keeps your value. Requires [Patchly](https://
 
 ## Shipping it
 
-Two options: You can either put a Configly.jar into `lib/` and locally shade it or reference Configly from the maven repo
+Shade the library from Maven (`com.riprod:configly` on `https://maven.hytalemodding.dev/releases`). Your mod's own `manifest.json` takes precedence over Configly's, so it never shows up as a second plugin.
 
 ```groovy
 plugins {
     id 'com.gradleup.shadow' version '9.4.2'
+}
+
+repositories {
+    maven { url = uri('https://maven.hytalemodding.dev/releases') }
 }
 
 configurations {
@@ -116,8 +126,7 @@ configurations {
 }
 
 dependencies {
-    shadowBundle(files('lib/Configly-X.Y.Z.jar'))
-    // or shadowBundle('curse.maven:configly-1550889:8498417')
+    shadowBundle('com.riprod:configly:1.3.0')
 }
 
 shadowJar {
@@ -131,12 +140,14 @@ tasks.build {
 }
 ```
 
+Don't relocate Configly, and don't enable `minimize()` on this jar.
+
 **Your mod ships alone.** No required dependency, nothing for your users to install.
 
-**Bundling is safe.** Any number of mods can each carry their own shaded copy. At startup one registers the store and the rest bind to it, so copies never collide and never fight over the folder.
+**Bundling is safe.** Any number of mods can each carry their own shaded copy, at different versions. At startup the newest copy registers the store, once, and the rest use it, so copies never collide and never fight over the folder.
 
 ---
 
 **Docs and source:** https://github.com/itsriprod/configly
 **Issues:** https://github.com/itsriprod/configly/issues
-**License:** GPLv3
+**License:** MIT

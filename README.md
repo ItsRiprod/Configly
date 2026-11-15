@@ -9,7 +9,7 @@ Every mod that wants a config file today has to register its own `AssetStore`, w
 - Configs show up in the asset editor as real typed fields, not a JSON blob.
 - Other packs can `.patch` a config to override or extend values.
 
-Configly can be dropped into `mods/` as a standalone jar, or shaded into your own mod jar. Multiple copies across multiple mods coordinate so exactly one registers the store and every other copy binds to it, so your mod ships and runs on its own with no required dependency.
+Configly can be dropped into `mods/` as a standalone jar, or shaded into your own mod jar from Maven (`com.riprod:configly`, the same jar; don't relocate it). Copies across multiple mods coordinate through [Embedly](https://github.com/itsriprod/embedly): the newest copy registers the store, once, and every other copy uses it, so your mod ships and runs on its own with no required dependency. `Configly.describe()` reports which copy is in use.
 
 ## Initializing
 
