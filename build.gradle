@@ -43,8 +43,8 @@ configurations {
     implementation.extendsFrom(shadowBundle)
 }
 dependencies {
-    shadowBundle(files('lib/Embedly-1.0.0.jar'))
-    // shadowBundle('com.riprod:embedly:1.+')
+    // shadowBundle(files('lib/Embedly-1.0.0.jar'))
+    shadowBundle('com.riprod:embedly:1.+')
 }
 shadowJar {
     configurations = [project.configurations.shadowBundle]

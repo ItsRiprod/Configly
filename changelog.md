@@ -8,6 +8,7 @@ Configly now uses [Embedly](https://github.com/itsriprod/embedly) to coordinate 
 - Added `Configly.describe()`, which reports the version in use and every copy on the server. Useful in bug reports.
 - **Don't relocate Configly** when you shade it. Unrelocated copies in different mods stay separate on Hytale, and the copies find each other by class name, so a relocated copy would set up a second store.
 - The Maven artifact is the same jar as on mod sites. When you shade it, your mod's own `manifest.json` takes precedence over Configly's.
+- Updated to Hytale Update 8.
 
 # v1.2.0
 
